@@ -100,6 +100,12 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
 .score.shi { --sc: var(--easy); } .score.smid { --sc: var(--tempo); } .score.slo { --sc: var(--interval); }
 .cal-cell .sc { font-family: var(--font-display); font-size: 15px; font-weight: 700; color: var(--fg); line-height: 1; }
 .cal-cell .no { font-size: 12px; color: var(--interval); font-weight: 700; }
+.pri { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; border-radius: 4px; padding: 0 5px; margin-right: 6px; line-height: 1.6; vertical-align: 1px; }
+.pri.core { color: var(--bg); background: var(--fg); }
+.pri.flex { color: var(--muted); border: 1px solid var(--line); }
+.rain { font-size: 13px; color: var(--muted); line-height: 1.5; border-left: 3px solid var(--long); padding: 2px 0 2px 8px; }
+.rain .lab { display: block; font-size: 12px; font-weight: 700; color: var(--long); letter-spacing: .06em; }
+.rain b { color: var(--fg); font-weight: 600; }
 .check { margin-top: auto; padding-top: 6px; display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; user-select: none; }
 .check input { width: 18px; height: 18px; accent-color: var(--easy); }
 .notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; border-top: 1px solid var(--line); padding-top: 20px; }
@@ -211,12 +217,23 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
       </ul>
     </div>
     <div>
+      <h3>下雨怎么办(雨季规则)</h3>
+      <ul>
+        <li>每周只有 <b>3次核心课</b>:周二间歇、周五节奏跑、周六长跑(测试周是测试)。其余都是<b>可调</b>的。</li>
+        <li><b>可调的课</b>(轻松跑、椭圆机):下雨就换椭圆机或单车，或者直接不练。<b>不往后挪</b>。</li>
+        <li><b>核心课</b>:先找跑步机或室内跑道，挪不了才挪，<b>最多挪1天</b>。挪了之后，两次核心课之间至少要隔1个轻松日或休息日。排不开就取消比较不重要的那次(一般是节奏跑)。</li>
+        <li><b>错过就算了，不补</b>。不要一天练两次，也不要把两次课合成一次。一周少一次课，影响远小于练太密受伤。</li>
+        <li>每周跑量少 <b>20%</b> 以内都正常，下周照常按计划，不用补回来。</li>
+        <li>西雅图的毛毛雨大多可以照跑。真正要避开的是大雨、路面结冰、天黑后湿滑的下坡。</li>
+      </ul>
+    </div>
+    <div>
       <h3>每周底线</h3>
       <ul>
         <li>至少1天完全休息。</li>
         <li>计划外的冲刺、计时跑、和朋友跑快,都算一次强度课,当周要相应去掉一次。</li>
         <li>两次质量课之间至少隔两天。</li>
-        <li>节假日或出差打乱时,先保两次质量课和长跑,轻松跑可以少。</li>
+        <li>节假日、出差或下雨打乱时,先保两次质量课和长跑,轻松跑可以少。</li>
         <li>睡够7–8小时,吃够,别为了减重少吃。</li>
       </ul>
     </div>
@@ -228,6 +245,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
         <li>细节2分:加速跑、力量、热身放松做了,没有计划外的强度或额外训练。</li>
         <li>休息日:完全休息10分,轻松散步或慢骑7–8分,额外强度5分以下。</li>
         <li>计划的训练完全没做:0–2分。</li>
+        <li>按雨季规则替换的(跑步机、椭圆机代替、核心课挪1天),按替换后的内容正常打分。可调的课因为下雨主动不练，算7分。</li>
       </ul>
     </div>
     <div>
@@ -399,18 +417,32 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
   }
 
   function list(a) { return '<ul class="d-body">' + (a || []).map(function (i) { return "<li>" + i + "</li>"; }).join("") + '</ul>'; }
+  function isCore(day) { return day.tag.indexOf("5K") === 0 || day.t === "interval" || day.t === "tempo" || day.t === "long"; }
+  function rainNote(day) {
+    if (day.tag.indexOf("5K") === 0) return "要在干的跑道上测。下雨就在前后 <b>2天</b> 内挑一个不下雨的日子测，测试前一天只跑轻松跑或休息。";
+    if (day.t === "interval") return "去跑步机做(坡度 <b>1%</b>,按配速跑)。没有跑步机就挪到第二天，这周的节奏跑改成轻松跑加加速跑。最多挪 <b>1天</b>,挪不了就取消，不补。";
+    if (day.t === "tempo") return "去跑步机做。或者挪到周六，长跑挪到周日。挪不了就取消，不补，也不要和长跑合并。";
+    if (day.t === "long") return "小雨照跑(戴帽子、穿防风外套)。大雨挪到周日，周六休息。两天都下大雨，就在跑步机跑 <b>8公里</b> 或椭圆机 <b>60分钟</b>。";
+    if (day.t === "easy") return "下雨换椭圆机或单车，时长相同，心率 <b>≤150</b>;或者直接不练。不要往后挪。";
+    if (day.t === "cross") return "室内练习，不受天气影响。这周累了可以不做。";
+    return "";
+  }
   function card(day) {
     var dn = isDone(day);
+    var future = !day.actual && !day.status && parse(day.key) >= parse(todayKey);
+    var rn = future ? rainNote(day) : "";
+    var pri = day.t === "rest" ? "" : (isCore(day) ? '<span class="pri core">核心</span>' : '<span class="pri flex">可调</span>');
     var el = document.createElement("article");
     el.className = "day" + (dn ? " done" : "") + (day.key === todayKey ? " today" : "");
     el.id = "day-" + day.key;
     el.style.setProperty("--c", "var(" + COLORS[day.t] + ")");
     el.innerHTML =
-      '<div class="d-head"><span class="d-date">' + day.d + '<em>' + day.w + '</em></span><span class="tag">' + day.tag + '</span></div>' +
+      '<div class="d-head"><span class="d-date">' + day.d + '<em>' + day.w + '</em></span><span class="tag">' + pri + day.tag + '</span></div>' +
       (day.score != null ? '<div class="score s' + (day.score >= 8 ? 'hi' : day.score >= 5 ? 'mid' : 'lo') + '"><b>' + day.score + '</b><small>/10</small><span>' + (day.scoreNote || '') + '</span></div>' : '') +
       '<h3 class="d-title">' + day.title + '</h3>' +
       (day.km ? '<div class="d-dist">' + day.km + '<small>公里</small></div>' : '') +
       '<div class="d-sec plan"><span class="lab">计划</span>' + list(day.plan) + '</div>' +
+      (rn ? '<div class="rain"><span class="lab">下雨怎么办</span>' + rn + '</div>' : '') +
       (day.status === "skip" ? '<div class="d-sec act miss"><span class="lab">✗ 没按计划完成</span>' + list(day.actual) + '</div>' :
        day.status === "none" ? '<div class="d-sec act miss"><span class="lab">没有训练记录</span></div>' :
        day.actual ? '<div class="d-sec act"><span class="lab">✓ 实际完成</span>' + list(day.actual) + '</div>'
