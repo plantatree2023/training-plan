@@ -349,7 +349,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
 
   function parse(k) { var p = k.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
   function mkey(dt) { return dt.getFullYear() + "-" + (dt.getMonth() + 1 < 10 ? "0" : "") + (dt.getMonth() + 1); }
-  function isDone(day) { if (day.status) return false; return (day.key in done) ? !!done[day.key] : !!day.pre; }
+  function isDone(day) { if (day.status) return false; if (day.actual) return true; return (day.key in done) ? !!done[day.key] : !!day.pre; }
 
   function init(data) {
     WEEKS = data.weeks;
@@ -447,7 +447,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
        day.status === "none" ? '<div class="d-sec act miss"><span class="lab">没有训练记录</span></div>' :
        day.actual ? '<div class="d-sec act"><span class="lab">✓ 实际完成</span>' + list(day.actual) + '</div>'
         : (dn ? '<div class="d-sec act"><span class="lab">✓ 已完成</span></div>' : '')) +
-      (day.status ? '' : '<label class="check"><input type="checkbox" ' + (dn ? "checked" : "") + '>已完成</label>');
+      (day.status || day.actual ? '' : '<label class="check"><input type="checkbox" ' + (dn ? "checked" : "") + '>已完成</label>');
     var cb = el.querySelector("input");
     if (cb) cb.addEventListener("change", function (e) {
       done[day.key] = e.target.checked; save(); render();
