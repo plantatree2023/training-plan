@@ -149,6 +149,27 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
   .notes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: 2200px) { .main { grid-template-columns: 520px minmax(0, 1fr); } .year p { max-width: none; } }
+.heat { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 16px; }
+.heat-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.heat-head h2 { font-family: var(--font-display); font-size: 24px; font-weight: 700; margin: 0; }
+.heat-head p { margin: 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.heat-scroll { overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.heat-grid { display: grid; grid-auto-flow: column; grid-template-rows: 14px repeat(7, 12px); grid-auto-columns: 12px; gap: 3px; width: max-content; }
+.heat-grid .ml { grid-row: 1; font-size: 10.5px; color: var(--muted); white-space: nowrap; line-height: 14px; overflow: visible; }
+.heat-grid .wl { font-size: 10px; color: var(--muted); line-height: 12px; text-align: right; padding-right: 3px; }
+.hc { appearance: none; border: 0; padding: 0; width: 12px; height: 12px; border-radius: 2px; background: color-mix(in srgb, var(--line) 70%, var(--surface)); cursor: pointer; }
+.hc.l1 { background: color-mix(in srgb, var(--easy) 28%, var(--surface)); }
+.hc.l2 { background: color-mix(in srgb, var(--easy) 48%, var(--surface)); }
+.hc.l3 { background: color-mix(in srgb, var(--easy) 68%, var(--surface)); }
+.hc.l4 { background: color-mix(in srgb, var(--easy) 86%, var(--surface)); }
+.hc.l5 { background: var(--easy); }
+.hc.fut { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.hc.miss { box-shadow: inset 0 0 0 1.5px var(--interval); }
+.hc.today { box-shadow: 0 0 0 1.5px var(--fg); }
+.hc:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
+.heat-legend { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.heat-legend .hc { cursor: default; }
+.heat-legend .gap { width: 10px; }
 </style>
 </head>
 <body>
@@ -177,6 +198,12 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
       <div class="rule"><b>2 次 / 周</b><small>力量训练:分腿蹲、单腿硬拉、单腿臀桥、直腿和屈膝提踵、侧平板。</small></div>
     </div>
   </header>
+
+  <section class="heat" aria-label="每日跑量热力图">
+    <div class="heat-head"><h2>每日跑量</h2><p id="heatsum"></p></div>
+    <div class="heat-scroll" id="heatscroll"><div class="heat-grid" id="heatgrid"></div></div>
+    <div class="heat-legend"><span>少</span><i class="hc"></i><i class="hc l1"></i><i class="hc l2"></i><i class="hc l3"></i><i class="hc l4"></i><i class="hc l5"></i><span>多</span><span class="gap"></span><span>0 · &lt;4 · 4–6 · 6–9 · 9–12 · 12+ 公里</span><span class="gap"></span><i class="hc miss"></i><span>没完成</span><i class="hc fut"></i><span>未来</span></div>
+  </section>
 
   <nav class="months" id="months" aria-label="选择月份"></nav>
 
@@ -403,7 +430,44 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
       nav.appendChild(b);
     });
     window.addEventListener("hashchange", fromHash);
+    heat();
     fromHash(true, nowMk);
+  }
+
+  function heat() {
+    var grid = document.getElementById("heatgrid"); if (!grid) return;
+    grid.innerHTML = "";
+    var t0 = parse(todayKey), total = 0, days = 0, lastM = -1;
+    var corner = document.createElement("span"); corner.className = "wl"; grid.appendChild(corner);
+    ["一", "", "三", "", "五", "", "日"].forEach(function (x) { var l = document.createElement("span"); l.className = "wl"; l.textContent = x; grid.appendChild(l); });
+    WEEKS.forEach(function (w) {
+      var ml = document.createElement("span"); ml.className = "ml";
+      var first = w.days.filter(function (d) { return parse(d.key).getDate() <= 7; })[0] || (lastM < 0 ? w.days[0] : null);
+      if (first) { var dt = parse(first.key); if (dt.getMonth() !== lastM) { ml.textContent = (lastM >= 0 && dt.getMonth() === 0 ? dt.getFullYear() + "/" : "") + (dt.getMonth() + 1) + "月"; lastM = dt.getMonth(); } }
+      grid.appendChild(ml);
+      w.days.forEach(function (d) {
+        var c = document.createElement("button"); c.type = "button";
+        var dt = parse(d.key), past = dt <= t0, km = 0, cls = "hc";
+        if (past && d.actual && !d.status && d.t !== "cross" && d.t !== "rest") km = +d.km || 0;
+        if (!past && !d.actual) cls += " fut";
+        else if (km >= 12) cls += " l5"; else if (km >= 9) cls += " l4"; else if (km >= 6) cls += " l3"; else if (km >= 4) cls += " l2"; else if (km > 0) cls += " l1";
+        if (d.status === "skip") cls += " miss";
+        if (d.key === todayKey) cls += " today";
+        if (km > 0) { total += km; days++; }
+        c.className = cls;
+        var lab = d.d + " " + d.w + " · " + (km > 0 ? km + " 公里" : (past ? (d.status === "skip" ? "没完成" : "没跑步") : "计划:" + d.title));
+        c.title = lab; c.setAttribute("aria-label", lab);
+        c.addEventListener("click", function () {
+          var mk = mkey(dt);
+          if (cur !== mk) { location.hash = "m" + mk; }
+          setTimeout(function () { var el = document.getElementById("day-" + d.key); if (el) el.scrollIntoView({ behavior: "smooth", block: "center" }); }, 60);
+        });
+        grid.appendChild(c);
+      });
+    });
+    document.getElementById("heatsum").textContent = "已跑 " + Math.round(total * 10) / 10 + " 公里 · " + days + " 天";
+    var sc = document.getElementById("heatscroll"), tc = grid.querySelector(".hc.today");
+    if (sc && tc) sc.scrollLeft = Math.max(0, tc.offsetLeft - sc.clientWidth + 120);
   }
 
   function fromHash(first, nowMk) {
