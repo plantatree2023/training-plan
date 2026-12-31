@@ -237,7 +237,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
     <div class="rc-legend"><span>少</span><i class="rd"></i><i class="rd h1"></i><i class="rd h2"></i><i class="rd h3"></i><i class="rd h4"></i><span>多</span><span class="gap"></span><i class="rd gold"></i><span>测试 / 比赛</span><i class="rd miss"></i><span>没完成</span><i class="rd fut"></i><span>未来</span></div>
     <div class="rc-bar">
       <div class="rc-ctl"><div class="rc-seg" role="group" aria-label="统计周期"><button type="button" data-m="w">周</button><button type="button" data-m="m">月</button><button type="button" data-m="y">年</button><button type="button" data-m="a">全部</button></div>
-        <label class="rc-metric"><span class="sr">指标</span><select id="rcmetric"><option value="km">距离</option><option value="n">次数</option></select></label></div>
+        <label class="rc-metric"><span class="sr">指标</span><select id="rcmetric"><option value="km">距离</option><option value="n">次数</option><option value="t">时长</option><option value="e">爬升</option><option value="c">卡路里</option></select></label></div>
       <div class="rc-nav"><button type="button" id="rcprev" aria-label="上一个">‹</button><b id="rcperiod"></b><button type="button" id="rcnext" aria-label="下一个">›</button></div>
       <div class="rc-chart" id="rcchart"></div>
     </div>
@@ -484,13 +484,15 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
   }
   function rangeAgg(a, b) {
     var km = 0, n = 0, longest = 0, done = 0, planned = 0, sc = 0, scn = 0, t0 = parse(todayKey);
+    var sm = 0, ss = 0, el = 0, cal = 0, hs = 0, ht = 0;
     for (var dt = new Date(a); dt <= b; dt.setDate(dt.getDate() + 1)) {
-      var k = dayRun(dt); if (k > 0) { km += k; n++; if (k > longest) longest = k; }
-      var d = DAYMAP[dkey(dt)];
+      var k = dayRun(dt), d = DAYMAP[dkey(dt)];
+      if (k > 0) { km += k; n++; if (k > longest) longest = k;
+        var st = d.st; if (st) { sm += st.m || 0; ss += st.s || 0; el += st.e || 0; cal += st.c || 0; if (st.h) { hs += st.h * st.s; ht += st.s; } } }
       if (d && dt <= t0 && d.t !== "rest") { planned++; if (d.actual && !d.status) done++; }
       if (d && dt <= t0 && typeof d.score === "number") { sc += d.score; scn++; }
     }
-    return { km: km, n: n, longest: longest, done: done, planned: planned, avgScore: scn ? sc / scn : 0 };
+    return { km: km, n: n, longest: longest, done: done, planned: planned, avgScore: scn ? sc / scn : 0, sm: sm, ss: ss, el: el, cal: cal, hs: hs, ht: ht };
   }
   function rcYears() {
     var ys = {}; WEEKS.forEach(function (w) { w.days.forEach(function (d) { ys[parse(d.key).getFullYear()] = 1; }); });
@@ -564,16 +566,19 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
       label = "全部";
     }
     document.getElementById("rcperiod").textContent = label;
-    var val = function (it) { return RC.metric === "km" ? it.a.km : it.a.n; };
+    var MET = { km: [function (a) { return a.km; }, " km", "公里"], n: [function (a) { return a.n; }, " 次", "次"], t: [function (a) { return a.ss / 3600; }, " 小时", "小时"], e: [function (a) { return a.el; }, " m", "米"], c: [function (a) { return a.cal; }, " kcal", "千卡"] }[RC.metric] || null;
+    if (!MET) { RC.metric = "km"; MET = [function (a) { return a.km; }, " km", "公里"]; }
+    var val = function (it) { return MET[0](it.a); };
     var max = Math.max.apply(null, items.map(val).concat([0]));
-    var step = RC.metric === "km" ? (max > 300 ? 100 : max > 120 ? 50 : max > 40 ? 20 : max > 15 ? 5 : 2) : (max > 20 ? 10 : max > 8 ? 5 : 1);
+    var nice = function (m) { var raw = m / 4, p = Math.pow(10, Math.floor(Math.log10(raw || 1))), f = raw / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; };
+    var step = RC.metric === "n" ? Math.max(1, Math.ceil(nice(max))) : nice(max || 1);
     var top = Math.max(step, Math.ceil(max / step) * step);
-    var unit = RC.metric === "km" ? " km" : " 次";
+    var unit = MET[1];
     var ch = document.getElementById("rcchart"); ch.innerHTML = "";
     ch.style.setProperty("--gap", items.length > 20 ? "2px" : items.length > 10 ? "6px" : "12px");
     var ya = document.createElement("div"); ya.className = "rc-y";
     var plot = document.createElement("div"); plot.className = "rc-plot";
-    for (var g = 0; g <= top; g += step) { var sp = document.createElement("span"); sp.style.bottom = (g / top * 100) + "%"; sp.textContent = g + (g === top ? unit : ""); ya.appendChild(sp); if (g > 0) { var gl = document.createElement("div"); gl.className = "gl"; gl.style.bottom = (g / top * 100) + "%"; plot.appendChild(gl); } }
+    for (var g = 0; g <= top; g += step) { var sp = document.createElement("span"); sp.style.bottom = (g / top * 100) + "%"; sp.textContent = (Math.round(g * 10) / 10).toLocaleString() + (g === top ? unit : ""); ya.appendChild(sp); if (g > 0) { var gl = document.createElement("div"); gl.className = "gl"; gl.style.bottom = (g / top * 100) + "%"; plot.appendChild(gl); } }
     var bars = document.createElement("div"); bars.className = "rc-bars";
     var xs = document.createElement("div"); xs.className = "rc-x";
     var maxIdx = -1, mv = 0; items.forEach(function (it, i) { if (val(it) > mv) { mv = val(it); maxIdx = i; } });
@@ -581,11 +586,11 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
       var v = val(it), b = document.createElement("div");
       b.className = "rc-b" + (i === maxIdx && v > 0 ? " max" : "") + (it.part ? " part" : "");
       var vs = document.createElement("span"); vs.className = "v";
-      vs.textContent = v ? (RC.metric === "km" ? (items.length > 20 ? Math.round(v) : Math.round(v * 10) / 10) : v) : "";
+      vs.textContent = v ? (RC.metric === "n" || RC.metric === "e" || RC.metric === "c" || items.length > 20 ? Math.round(v).toLocaleString() : Math.round(v * 10) / 10) : "";
       if (items.length > 20 && !(i === maxIdx)) vs.textContent = "";
       var bar = document.createElement("i"); bar.style.height = (top ? v / top * 100 : 0) + "%";
       b.appendChild(vs); b.appendChild(bar);
-      b.title = it.tip + " · " + (RC.metric === "km" ? Math.round(it.a.km * 10) / 10 + " 公里" : it.a.n + " 次") + (it.part ? "(进行中)" : "");
+      b.title = it.tip + " · " + (Math.round(v * 10) / 10).toLocaleString() + " " + MET[2] + (it.part ? "(进行中)" : "");
       b.addEventListener("click", function () {
         if (it.month != null) { RC.mode = "m"; RC.month = it.month; rcRender(); }
         else if (it.year != null) { RC.mode = "y"; RC.year = it.year; rcRender(); }
@@ -596,7 +601,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
     });
     plot.appendChild(bars); ch.appendChild(ya); ch.appendChild(plot); ch.appendChild(xs);
     // stats for the shown period
-    var agg = items.reduce(function (o, it) { o.km += it.a.km; o.n += it.a.n; o.longest = Math.max(o.longest, it.a.longest); o.done += it.a.done; o.planned += it.a.planned; return o; }, { km: 0, n: 0, longest: 0, done: 0, planned: 0 });
+    var agg = items.reduce(function (o, it) { ["km", "n", "done", "planned", "sm", "ss", "el", "cal", "hs", "ht"].forEach(function (f) { o[f] += it.a[f]; }); o.longest = Math.max(o.longest, it.a.longest); return o; }, { km: 0, n: 0, longest: 0, done: 0, planned: 0, sm: 0, ss: 0, el: 0, cal: 0, hs: 0, ht: 0 });
     var sc = 0, scn = 0; items.forEach(function (it) { if (it.a.avgScore) { sc += it.a.avgScore * (it.a.done || 1); scn += (it.a.done || 1); } });
     var per;
     if (RC.mode === "y") { var full = items.filter(function (it) { return !it.part && it.a.planned; }); per = ["月均跑量", full.length ? full.reduce(function (s, it) { return s + it.a.km; }, 0) / full.length : 0, "km"]; }
@@ -604,9 +609,15 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
     else if (RC.mode === "m") { var wks = Math.max(1, items.filter(function (it) { return it.a.planned; }).length / 7); per = ["周均跑量", agg.km / wks, "km"]; }
     else { per = ["日均跑量", agg.km / 7, "km"]; }
     var r1 = function (x) { return Math.round(x * 10) / 10; };
-    var tiles = [["总跑量", r1(agg.km).toLocaleString(), "km"], [per[0], r1(per[1]), per[2]], ["跑步次数", agg.n, "次"],
+    var pace = agg.sm ? agg.ss / (agg.sm / 1000) : 0;
+    var paceTxt = pace ? Math.floor(pace / 60) + "'" + String(Math.round(pace % 60)).padStart(2, "0") + '"' : "–";
+    var th = Math.floor(agg.ss / 3600), tm = Math.round((agg.ss % 3600) / 60);
+    var avs = agg.n ? Math.round(agg.ss / agg.n) : 0;
+    var tiles = [["总跑量", r1(agg.km).toLocaleString(), "km"], [per[0], r1(per[1]), per[2]], ["平均配速", paceTxt, "/km"],
+      ["平均心率", agg.ht ? Math.round(agg.hs / agg.ht) : "–", "次/分"], ["累计爬升", Math.round(agg.el).toLocaleString(), "m"], ["卡路里", Math.round(agg.cal).toLocaleString(), "kcal"],
+      ["总时长", agg.ss >= 3600 ? (Math.round(agg.ss / 360) / 10).toLocaleString() : Math.round(agg.ss / 60), agg.ss >= 3600 ? "小时" : "分钟"], ["平均时长", Math.floor(avs / 60) + ":" + String(avs % 60).padStart(2, "0"), ""], ["跑步次数", agg.n, "次"],
       ["平均每次", agg.n ? r1(agg.km / agg.n) : 0, "km"], ["最长一次", r1(agg.longest), "km"], ["完成率", agg.planned ? Math.round(agg.done / agg.planned * 100) : 0, "%"]];
-    document.getElementById("rcstats").innerHTML = tiles.map(function (t) { return "<div><b>" + t[1] + "<small>" + t[2] + "</small></b><span>" + t[0] + "</span></div>"; }).join("");
+    document.getElementById("rcstats").innerHTML = tiles.map(function (t) { return "<div><b>" + t[1] + (t[2] ? "<small>" + t[2] + "</small>" : "") + "</b><span>" + t[0] + "</span></div>"; }).join("");
     document.querySelectorAll(".rc-seg button").forEach(function (bt) { bt.setAttribute("aria-pressed", bt.dataset.m === RC.mode ? "true" : "false"); });
     document.getElementById("rcprev").disabled = RC.mode === "a"; document.getElementById("rcnext").disabled = RC.mode === "a";
   }
@@ -624,7 +635,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
     DAYMAP = {}; WEEKS.forEach(function (w) { w.days.forEach(function (d) { DAYMAP[d.key] = d; }); });
     var t0 = parse(todayKey); RC.year = t0.getFullYear(); RC.month = t0.getMonth();
     RC.wkStart = new Date(t0); RC.wkStart.setDate(t0.getDate() - ((t0.getDay() + 6) % 7));
-    try { var sm = localStorage.getItem("rcMode"); if (sm && /^[wmya]$/.test(sm)) RC.mode = sm; var mt = localStorage.getItem("rcMetric"); if (mt === "n" || mt === "km") RC.metric = mt; } catch (e) {}
+    try { var sm = localStorage.getItem("rcMode"); if (sm && /^[wmya]$/.test(sm)) RC.mode = sm; var mt = localStorage.getItem("rcMetric"); if (/^(km|n|t|e|c)$/.test(mt || "")) RC.metric = mt; } catch (e) {}
     var ys = document.getElementById("rcyear"); ys.innerHTML = rcYears().map(function (y) { return '<option value="' + y + '">' + y + "</option>"; }).join("") + '<option value="all">全部</option>';
     ys.addEventListener("change", function () { if (ys.value === "all") { RC.mode = "a"; } else { RC.year = +ys.value; if (RC.mode === "w" || RC.mode === "a") RC.mode = "y"; } try { localStorage.setItem("rcMode", RC.mode); } catch (e) {} rcRender(); });
     var mt2 = document.getElementById("rcmetric"); mt2.value = RC.metric;
