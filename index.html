@@ -502,7 +502,11 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
   function rcHeat() {
     var box = document.getElementById("rcheat"); box.innerHTML = "";
     var y = RC.year, t0 = parse(todayKey), all = RC.heatAll, blocks = [];
-    if (all) {
+    var wide = box.clientWidth >= 760; RC.heatWide = wide;
+    if (wide) {
+      if (all) { var spw = planSpan(); blocks = [[spw[0], spw[1]]]; }
+      else blocks = [[new Date(y, 0, 1), new Date(y, 11, 31)]];
+    } else if (all) {
       var sp = planSpan();
       rcYears().forEach(function (yy) { [[0, 5], [6, 11]].forEach(function (h) {
         var a = new Date(yy, h[0], 1), b = new Date(yy, h[1] + 1, 0);
@@ -521,7 +525,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
       var lastM = -1;
       for (var c = 0; c < cols; c++) {
         var ml = document.createElement("span"); ml.className = "ml"; ml.style.gridColumn = (c + 2); ml.style.gridRow = 1 + off;
-        for (var r = 0; r < 7; r++) { var td = new Date(gs); td.setDate(gs.getDate() + c * 7 + r); if (td >= start && td <= end && td.getMonth() !== lastM && td.getDate() <= 7) { lastM = td.getMonth(); ml.textContent = (lastM + 1) + "月"; break; } }
+        for (var r = 0; r < 7; r++) { var td = new Date(gs); td.setDate(gs.getDate() + c * 7 + r); if (td >= start && td <= end && td.getMonth() !== lastM && td.getDate() <= 7) { lastM = td.getMonth(); ml.textContent = (all && wide && (lastM === 0 || c === 0) ? td.getFullYear() + "年" : "") + (lastM + 1) + "月"; break; } }
         g.appendChild(ml);
       }
       ["一", "", "三", "", "五", "", "日"].forEach(function (x, r) { var l = document.createElement("span"); l.className = "wl"; l.style.gridRow = r + 2 + off; l.textContent = x; g.appendChild(l); });
@@ -634,6 +638,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
   }
   function runCard() {
     if (!document.getElementById("rcheat")) return;
+    var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { var bx = document.getElementById("rcheat"); if (bx && (bx.clientWidth >= 760) !== RC.heatWide) rcHeat(); }, 150); });
     DAYMAP = {}; WEEKS.forEach(function (w) { w.days.forEach(function (d) { DAYMAP[d.key] = d; }); });
     var t0 = parse(todayKey); RC.year = t0.getFullYear(); RC.month = t0.getMonth();
     RC.wkStart = new Date(t0); RC.wkStart.setDate(t0.getDate() - ((t0.getDay() + 6) % 7));
