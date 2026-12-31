@@ -170,6 +170,23 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
 .heat-legend { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
 .heat-legend .hc { cursor: default; }
 .heat-legend .gap { width: 10px; }
+.vol { display: flex; flex-direction: column; gap: 10px; }
+.vol-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; }
+.vol-head h2 { font-family: var(--font-display); font-size: 24px; font-weight: 700; margin: 0; }
+.vol-head p { margin: 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.vol-tabs { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; background: var(--surface); }
+.vol-tabs button { appearance: none; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; padding: 3px 14px; border-radius: 999px; cursor: pointer; }
+.vol-tabs button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.vol-tabs button:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
+.vol-scroll { overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.vol-chart { display: flex; align-items: flex-end; gap: 6px; height: 170px; width: max-content; min-width: 100%; border-bottom: 1px solid var(--line); position: relative; }
+.vol-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; flex: 0 0 auto; }
+.vol-val { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 14px; white-space: nowrap; }
+.vol-bar { width: 100%; background: var(--easy); border-radius: 3px 3px 0 0; min-height: 1px; }
+.vol-bar.part { background: color-mix(in srgb, var(--easy) 45%, var(--surface)); box-shadow: inset 0 0 0 1px var(--easy); }
+.vol-labels { display: flex; gap: 6px; width: max-content; min-width: 100%; }
+.vol-labels span { flex: 0 0 auto; font-size: 10.5px; color: var(--muted); text-align: center; white-space: nowrap; overflow: visible; }
+.vol-note { font-size: 12px; color: var(--muted); margin: 0; }
 </style>
 </head>
 <body>
@@ -203,6 +220,11 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
     <div class="heat-head"><h2>每日跑量</h2><p id="heatsum"></p></div>
     <div class="heat-scroll" id="heatscroll"><div class="heat-grid" id="heatgrid"></div></div>
     <div class="heat-legend"><span>少</span><i class="hc"></i><i class="hc l1"></i><i class="hc l2"></i><i class="hc l3"></i><i class="hc l4"></i><i class="hc l5"></i><span>多</span><span class="gap"></span><span>0 · &lt;4 · 4–6 · 6–9 · 9–12 · 12+ 公里</span><span class="gap"></span><i class="hc miss"></i><span>没完成</span><i class="hc fut"></i><span>未来</span></div>
+  </section>
+  <section class="vol" aria-label="跑量柱状图">
+    <div class="vol-head"><h2 id="voltitle">每周跑量</h2><div class="vol-tabs" role="group" aria-label="切换周或月"><button type="button" data-v="w" aria-pressed="true">周</button><button type="button" data-v="m" aria-pressed="false">月</button></div></div>
+    <p class="vol-note" id="volsum"></p>
+    <div class="vol-scroll" id="volscroll"><div class="vol-chart" id="volchart"></div><div class="vol-labels" id="vollabels"></div></div>
   </section>
 
   <nav class="months" id="months" aria-label="选择月份"></nav>
@@ -431,8 +453,67 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
     });
     window.addEventListener("hashchange", fromHash);
     heat();
+    vol();
     fromHash(true, nowMk);
   }
+
+  var volMode = "w";
+  try { volMode = localStorage.getItem("volMode") === "m" ? "m" : "w"; } catch (e) {}
+  function runKm(d, t0) {
+    var dt = parse(d.key);
+    if (dt > t0 || !d.actual || d.status || d.t === "cross" || d.t === "rest") return 0;
+    return +d.km || 0;
+  }
+  function vol() {
+    var chart = document.getElementById("volchart"); if (!chart) return;
+    var labels = document.getElementById("vollabels"), t0 = parse(todayKey), items = [];
+    if (volMode === "w") {
+      WEEKS.forEach(function (w) {
+        var first = parse(w.days[0].key); if (first > t0) return;
+        var km = 0; w.days.forEach(function (d) { km += runKm(d, t0); });
+        var last = parse(w.days[w.days.length - 1].key);
+        items.push({ lab: (first.getMonth() + 1) + "/" + first.getDate(), km: km, part: last >= t0, tip: w.days[0].d + "–" + w.days[w.days.length - 1].d });
+      });
+    } else {
+      var map = {}, order = [];
+      WEEKS.forEach(function (w) { w.days.forEach(function (d) {
+        var dt = parse(d.key); if (dt > t0) return;
+        var k = dt.getFullYear() + "-" + (dt.getMonth() + 1);
+        if (!(k in map)) { map[k] = { y: dt.getFullYear(), m: dt.getMonth(), km: 0 }; order.push(k); }
+        map[k].km += runKm(d, t0);
+      }); });
+      order.forEach(function (k, i) {
+        var o = map[k], end = new Date(o.y, o.m + 1, 0);
+        items.push({ lab: (i === 0 || o.m === 0 ? o.y + "/" : "") + (o.m + 1) + "月", km: o.km, part: end >= t0, tip: o.y + "年" + (o.m + 1) + "月" });
+      });
+    }
+    var max = Math.max.apply(null, items.map(function (x) { return x.km; }).concat([1]));
+    var colW = volMode === "w" ? 26 : 46;
+    chart.innerHTML = ""; labels.innerHTML = "";
+    var total = 0;
+    items.forEach(function (x) {
+      var km = Math.round(x.km * 10) / 10; total += x.km;
+      var col = document.createElement("div"); col.className = "vol-col"; col.style.width = colW + "px";
+      col.title = x.tip + " · " + km + " 公里" + (x.part ? "(进行中)" : "");
+      col.setAttribute("aria-label", col.title);
+      var v = document.createElement("span"); v.className = "vol-val"; v.textContent = km ? (volMode === "w" ? Math.round(km) : km) : "";
+      var b = document.createElement("div"); b.className = "vol-bar" + (x.part ? " part" : "");
+      b.style.height = Math.max(1, Math.round(x.km / max * 140)) + "px";
+      col.appendChild(v); col.appendChild(b); chart.appendChild(col);
+      var l = document.createElement("span"); l.style.width = colW + "px"; l.textContent = x.lab; labels.appendChild(l);
+    });
+    var full = items.filter(function (x) { return !x.part; });
+    var avg = full.length ? full.reduce(function (a, x) { return a + x.km; }, 0) / full.length : 0;
+    document.getElementById("voltitle").textContent = volMode === "w" ? "每周跑量" : "每月跑量";
+    document.getElementById("volsum").textContent = "只算跑步 · 共 " + Math.round(total * 10) / 10 + " 公里 · 已完成的" + (volMode === "w" ? "周" : "月") + "平均 " + Math.round(avg * 10) / 10 + " 公里" + (items.some(function (x) { return x.part; }) ? " · 浅色为进行中" : "");
+    document.querySelectorAll(".vol-tabs button").forEach(function (btn) { btn.setAttribute("aria-pressed", btn.dataset.v === volMode ? "true" : "false"); });
+    var sc = document.getElementById("volscroll"); if (sc) sc.scrollLeft = sc.scrollWidth;
+  }
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest && e.target.closest(".vol-tabs button"); if (!btn) return;
+    volMode = btn.dataset.v; try { localStorage.setItem("volMode", volMode); } catch (err) {}
+    vol();
+  });
 
   function heat() {
     var grid = document.getElementById("heatgrid"); if (!grid) return;
