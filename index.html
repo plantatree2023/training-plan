@@ -510,11 +510,13 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
         blocks.push([a < sp[0] ? sp[0] : a, b > sp[1] ? sp[1] : b, yy + " 年" + (h[0] ? "下半年" : "上半年")]);
       }); });
     } else blocks = [[new Date(y, 0, 1), new Date(y, 5, 30)], [new Date(y, 6, 1), new Date(y, 11, 31)]];
+    var colsOf = function (bk) { var g0 = new Date(bk[0]); g0.setDate(g0.getDate() - ((g0.getDay() + 6) % 7)); return Math.ceil(((bk[1] - g0) / 864e5 + 1) / 7); };
+    var maxCols = Math.max.apply(null, blocks.map(colsOf));
     blocks.forEach(function (bk) {
       var start = bk[0], end = bk[1], off = bk[2] ? 1 : 0;
       var gs = new Date(start); gs.setDate(gs.getDate() - ((gs.getDay() + 6) % 7));
       var cols = Math.ceil(((end - gs) / 864e5 + 1) / 7);
-      var g = document.createElement("div"); g.className = "rh" + (off ? " titled" : ""); g.style.setProperty("--cols", cols);
+      var g = document.createElement("div"); g.className = "rh" + (off ? " titled" : ""); g.style.setProperty("--cols", maxCols);
       if (off) { var bt = document.createElement("span"); bt.className = "bt"; bt.textContent = bk[2]; g.appendChild(bt); }
       var lastM = -1;
       for (var c = 0; c < cols; c++) {
