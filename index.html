@@ -237,7 +237,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
     <div class="rc-legend"><span>少</span><i class="rd"></i><i class="rd h1"></i><i class="rd h2"></i><i class="rd h3"></i><i class="rd h4"></i><span>多</span><span class="gap"></span><i class="rd gold"></i><span>测试 / 比赛</span><i class="rd miss"></i><span>没完成</span><i class="rd fut"></i><span>未来</span></div>
     <div class="rc-bar">
       <div class="rc-ctl"><div class="rc-seg" role="group" aria-label="统计周期"><button type="button" data-m="w">周</button><button type="button" data-m="m">月</button><button type="button" data-m="y">年</button><button type="button" data-m="a">全部</button></div>
-        <label class="rc-metric"><span class="sr">指标</span><select id="rcmetric"><option value="km">距离</option><option value="n">次数</option><option value="t">时长</option><option value="e">爬升</option><option value="c">卡路里</option></select></label></div>
+        <label class="rc-metric"><span class="sr">指标</span><select id="rcmetric"><option value="km">距离</option><option value="t">时间</option><option value="e">爬升</option><option value="c">卡路里</option></select></label></div>
       <div class="rc-nav"><button type="button" id="rcprev" aria-label="上一个">‹</button><b id="rcperiod"></b><button type="button" id="rcnext" aria-label="下一个">›</button></div>
       <div class="rc-chart" id="rcchart"></div>
     </div>
@@ -635,7 +635,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
     DAYMAP = {}; WEEKS.forEach(function (w) { w.days.forEach(function (d) { DAYMAP[d.key] = d; }); });
     var t0 = parse(todayKey); RC.year = t0.getFullYear(); RC.month = t0.getMonth();
     RC.wkStart = new Date(t0); RC.wkStart.setDate(t0.getDate() - ((t0.getDay() + 6) % 7));
-    try { var sm = localStorage.getItem("rcMode"); if (sm && /^[wmya]$/.test(sm)) RC.mode = sm; var mt = localStorage.getItem("rcMetric"); if (/^(km|n|t|e|c)$/.test(mt || "")) RC.metric = mt; } catch (e) {}
+    try { var sm = localStorage.getItem("rcMode"); if (sm && /^[wmya]$/.test(sm)) RC.mode = sm; var mt = localStorage.getItem("rcMetric"); if (/^(km|t|e|c)$/.test(mt || "")) RC.metric = mt; } catch (e) {}
     var ys = document.getElementById("rcyear"); ys.innerHTML = rcYears().map(function (y) { return '<option value="' + y + '">' + y + "</option>"; }).join("") + '<option value="all">全部</option>';
     ys.addEventListener("change", function () { if (ys.value === "all") { RC.mode = "a"; } else { RC.year = +ys.value; if (RC.mode === "w" || RC.mode === "a") RC.mode = "y"; } try { localStorage.setItem("rcMode", RC.mode); } catch (e) {} rcRender(); });
     var mt2 = document.getElementById("rcmetric"); mt2.value = RC.metric;
