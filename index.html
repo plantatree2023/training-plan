@@ -501,7 +501,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
   function planSpan() { var f = parse(WEEKS[0].days[0].key), lw = WEEKS[WEEKS.length - 1].days, l = parse(lw[lw.length - 1].key); return [new Date(f.getFullYear(), f.getMonth(), 1), new Date(l.getFullYear(), l.getMonth() + 1, 0)]; }
   function rcHeat() {
     var box = document.getElementById("rcheat"); box.innerHTML = "";
-    var y = RC.year, t0 = parse(todayKey), all = RC.heatAll, blocks = [];
+    var all = RC.heatYear === "all", y = all ? parse(todayKey).getFullYear() : RC.heatYear, t0 = parse(todayKey), blocks = [];
     var wide = box.clientWidth >= 760; RC.heatWide = wide;
     if (wide) {
       if (all) { var spw = planSpan(); blocks = [[spw[0], spw[1]]]; }
@@ -627,7 +627,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
     document.querySelectorAll(".rc-seg button").forEach(function (bt) { bt.setAttribute("aria-pressed", bt.dataset.m === RC.mode ? "true" : "false"); });
     document.getElementById("rcprev").disabled = RC.mode === "a"; document.getElementById("rcnext").disabled = RC.mode === "a";
   }
-  function rcRender() { RC.heatAll = RC.mode === "a"; var ys = document.getElementById("rcyear"); ys.value = RC.heatAll ? "all" : RC.year; rcHeat(); rcBars(); }
+  function rcRender() { rcBars(); }
   function rcShift(dir) {
     var ys = rcYears();
     if (RC.mode === "w") { RC.wkStart.setDate(RC.wkStart.getDate() + 7 * dir); RC.year = RC.wkStart.getFullYear(); }
@@ -644,13 +644,16 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
     RC.wkStart = new Date(t0); RC.wkStart.setDate(t0.getDate() - ((t0.getDay() + 6) % 7));
     try { var sm = localStorage.getItem("rcMode"); if (sm && /^[wmya]$/.test(sm)) RC.mode = sm; var mt = localStorage.getItem("rcMetric"); if (/^(km|t|e|c)$/.test(mt || "")) RC.metric = mt; } catch (e) {}
     var ys = document.getElementById("rcyear"); ys.innerHTML = rcYears().map(function (y) { return '<option value="' + y + '">' + y + "</option>"; }).join("") + '<option value="all">全部</option>';
-    ys.addEventListener("change", function () { if (ys.value === "all") { RC.mode = "a"; } else { RC.year = +ys.value; if (RC.mode === "w" || RC.mode === "a") RC.mode = "y"; } try { localStorage.setItem("rcMode", RC.mode); } catch (e) {} rcRender(); });
+    RC.heatYear = t0.getFullYear();
+    try { var hy = localStorage.getItem("rcHeatYear"); if (hy === "all") RC.heatYear = "all"; else if (hy && rcYears().indexOf(+hy) >= 0) RC.heatYear = +hy; } catch (e) {}
+    ys.value = RC.heatYear;
+    ys.addEventListener("change", function () { RC.heatYear = ys.value === "all" ? "all" : +ys.value; try { localStorage.setItem("rcHeatYear", RC.heatYear); } catch (e) {} rcHeat(); });
     var mt2 = document.getElementById("rcmetric"); mt2.value = RC.metric;
     mt2.addEventListener("change", function () { RC.metric = mt2.value; try { localStorage.setItem("rcMetric", RC.metric); } catch (e) {} rcBars(); });
     document.querySelectorAll(".rc-seg button").forEach(function (bt) { bt.addEventListener("click", function () { RC.mode = bt.dataset.m; try { localStorage.setItem("rcMode", RC.mode); } catch (e) {} if (RC.mode === "w") { RC.wkStart = new Date(t0); RC.wkStart.setDate(t0.getDate() - ((t0.getDay() + 6) % 7)); RC.year = t0.getFullYear(); } if (RC.mode === "m" && RC.year !== t0.getFullYear()) RC.month = 0; rcRender(); }); });
     document.getElementById("rcprev").addEventListener("click", function () { rcShift(-1); });
     document.getElementById("rcnext").addEventListener("click", function () { rcShift(1); });
-    rcRender();
+    rcHeat(); rcBars();
   }
 
   function fromHash(first, nowMk) {
