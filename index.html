@@ -216,6 +216,42 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
 .fab button:active { transform: scale(.94); }
 .fab button[hidden] { display: none; }
 @media print { .fab { display: none; } }
+.vdot { display: flex; flex-direction: column; gap: 14px; border-top: 1px solid var(--line); padding-top: 20px; }
+.vd-head h2 { font-family: var(--font-display); font-size: 32px; font-weight: 700; margin: 0 0 6px; }
+.vd-head p, .vd-note { margin: 0; color: var(--muted); font-size: 14px; max-width: 75ch; }
+.vd-note { font-size: 12.5px; }
+.vd-now { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.vd-now > div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; border-top: 3px solid var(--c, var(--easy)); }
+.vd-now b { display: block; font-family: var(--font-display); font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.vd-now span { font-size: 12.5px; color: var(--muted); }
+.vd-find { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+.vd-find select, .vd-find input { font: inherit; font-size: 15px; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+.vd-find input { width: 8.5em; font-variant-numeric: tabular-nums; }
+.vd-res { color: var(--muted); }
+.vd-res b { color: var(--fg); font-size: 16px; }
+.vd-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.vd-jump { font: inherit; font-size: 14px; color: var(--easy); background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; cursor: pointer; }
+.vd-wrap { max-height: 520px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); -webkit-overflow-scrolling: touch; }
+.vd-tbl { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+.vd-tbl th, .vd-tbl td { padding: 6px 10px; text-align: center; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.vd-tbl thead th { position: sticky; top: 0; z-index: 2; background: var(--surface); font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.vd-tbl thead tr.grp th { font-size: 13px; color: var(--fg); border-bottom: 0; }
+.vd-tbl thead tr:nth-child(2) th { top: 29px; }
+.vd-tbl th.g-e { box-shadow: inset 0 3px 0 var(--easy); } .vd-tbl th.g-m { box-shadow: inset 0 3px 0 var(--long); } .vd-tbl th.g-t { box-shadow: inset 0 3px 0 var(--tempo); }
+.vd-tbl th.g-i { box-shadow: inset 0 3px 0 var(--interval); } .vd-tbl th.g-r { box-shadow: inset 0 3px 0 var(--cross); }
+.vd-tbl thead tr:nth-child(2) th { box-shadow: none; }
+.vd-tbl .vd-c0, .vd-tbl td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); font-weight: 700; border-right: 1px solid var(--line); }
+.vd-tbl thead .vd-c0 { z-index: 3; }
+.vd-tbl td.e { color: var(--easy); } .vd-tbl td.m { color: var(--long); } .vd-tbl td.tt { color: var(--tempo); } .vd-tbl td.i { color: var(--interval); }
+.vd-tbl td.na { color: var(--line); }
+.vd-tbl td.sep, .vd-tbl th.sep { border-left: 1px solid var(--line); }
+.vd-tbl tbody tr:hover td { background: var(--done-bg); }
+.vd-tbl tr.me td { background: var(--done-bg); font-weight: 700; }
+.vd-tbl tr.me td:first-child { box-shadow: inset 4px 0 0 var(--easy); }
+.vd-tbl tr.hit td { background: color-mix(in srgb, var(--tempo) 16%, var(--surface)); }
+.vd-tbl tr.hit td:first-child { box-shadow: inset 4px 0 0 var(--tempo); }
+.vd-tbl.v-train .r, .vd-tbl.v-race .t { display: none; }
+@media (max-width: 560px) { .vd-now { grid-template-columns: 1fr 1fr; grid-auto-flow: dense; } .vd-now > div.w { grid-column: span 2; } .vd-head h2 { font-size: 26px; } .vd-tbl { font-size: 13px; } .vd-tbl th, .vd-tbl td { padding: 6px 7px; } .vd-wrap { max-height: 460px; } }
 </style>
 </head>
 <body>
@@ -387,6 +423,35 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
       <li>生病或中断一周以内,接着按计划走;超过一周,先用一周轻松跑恢复,再回到计划。</li>
     </ul>
   </section>
+
+  <section class="vdot" id="vdot" aria-label="丹尼尔斯跑力对照表">
+    <div class="vd-head">
+      <h2>丹尼尔斯跑力对照表</h2>
+      <p>VDOT(跑力)是丹尼尔斯根据比赛成绩推算的能力值。找到自己的跑力,同一行左边是各类训练的每公里配速,右边是这个水平在各距离上的对应成绩。轻松跑仍以心率不超过 150 为准,配速只作参考。</p>
+    </div>
+    <div class="vd-now" id="vdnow"></div>
+    <div class="vd-find">
+      <label>查跑力
+        <select id="vddist"><option value="8">5K</option><option value="9">10K</option><option value="10">半马</option><option value="11">全马</option></select>
+      </label>
+      <input id="vdtime" inputmode="numeric" placeholder="例如 24:58" aria-label="成绩">
+      <span id="vdres" class="vd-res" aria-live="polite"></span>
+    </div>
+    <div class="vd-bar">
+      <div class="rc-seg" role="group" aria-label="显示哪些列"><button type="button" data-v="train">训练配速</button><button type="button" data-v="race">对应成绩</button><button type="button" data-v="all">全部</button></div>
+      <button type="button" class="vd-jump" id="vdjump">回到我的跑力</button>
+    </div>
+    <div class="vd-wrap" id="vdwrap">
+      <table class="vd-tbl" id="vdtbl">
+        <thead>
+          <tr class="grp"><th rowspan="2" class="vd-c0">跑力</th><th class="g-e t">E 轻松 / L 长距离</th><th class="g-m t">M 马拉松</th><th class="g-t t">T 乳酸阈</th><th colspan="4" class="g-i t">I 间歇</th><th colspan="4" class="g-r r">对应成绩</th></tr>
+          <tr><th class="g-e t">每公里</th><th class="g-m t">每公里</th><th class="g-t t">每公里</th><th class="g-i t">400 米</th><th class="g-i t">1 公里</th><th class="g-i t">1.2 公里</th><th class="g-i t">1.6 公里</th><th class="g-r r">5K</th><th class="g-r r">10K</th><th class="g-r r">半马</th><th class="g-r r">全马</th></tr>
+        </thead>
+        <tbody id="vdbody"></tbody>
+      </table>
+    </div>
+    <p class="vd-note">斜线表示这个水平不建议跑那么长的间歇(单组超过约 5 分钟)。表格根据丹尼尔斯《跑步方程式》的跑力表整理;原表 72 一行的轻松跑上限印成了 4:00,这里按相邻几行改成 4:10。</p>
+  </section>
 </div>
 
 <script>
@@ -432,7 +497,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
   function isDone(day) { if (day.status) return false; if (day.actual) return true; return (day.key in done) ? !!done[day.key] : !!day.pre; }
 
   function init(data) {
-    WEEKS = data.weeks;
+    WEEKS = data.weeks; window.__PLAN_WEEKS = WEEKS; if (window.__vdotRefresh) setTimeout(window.__vdotRefresh, 0);
     WEEKS.forEach(function (w, i) {
       w.n = i + 1;
       w.mk = mkey(parse(w.days[3].key));
@@ -638,7 +703,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
       ["总时长", agg.ss >= 3600 ? (Math.round(agg.ss / 360) / 10).toLocaleString() : Math.round(agg.ss / 60), agg.ss >= 3600 ? "小时" : "分钟"], ["平均时长", Math.floor(avs / 60) + ":" + String(avs % 60).padStart(2, "0"), ""], ["跑步次数", agg.n, "次"],
       ["平均每次", agg.n ? r1(agg.km / agg.n) : 0, "km"], ["最长一次", r1(agg.longest), "km"], ["完成率", agg.planned ? Math.round(agg.done / agg.planned * 100) : 0, "%"]];
     document.getElementById("rcstats").innerHTML = tiles.map(function (t) { return "<div><b>" + t[1] + (t[2] ? "<small>" + t[2] + "</small>" : "") + "</b><span>" + t[0] + "</span></div>"; }).join("");
-    document.querySelectorAll(".rc-seg button").forEach(function (bt) { bt.setAttribute("aria-pressed", bt.dataset.m === RC.mode ? "true" : "false"); });
+    document.querySelectorAll(".rc .rc-seg button").forEach(function (bt) { bt.setAttribute("aria-pressed", bt.dataset.m === RC.mode ? "true" : "false"); });
     document.getElementById("rcprev").disabled = RC.mode === "a"; document.getElementById("rcnext").disabled = RC.mode === "a";
   }
   function rcRender() { rcBars(); }
@@ -664,7 +729,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
     ys.addEventListener("change", function () { RC.heatYear = ys.value === "all" ? "all" : +ys.value; try { localStorage.setItem("rcHeatYear", RC.heatYear); } catch (e) {} rcHeat(); });
     var mt2 = document.getElementById("rcmetric"); mt2.value = RC.metric;
     mt2.addEventListener("change", function () { RC.metric = mt2.value; try { localStorage.setItem("rcMetric", RC.metric); } catch (e) {} rcBars(); });
-    document.querySelectorAll(".rc-seg button").forEach(function (bt) { bt.addEventListener("click", function () { RC.mode = bt.dataset.m; try { localStorage.setItem("rcMode", RC.mode); } catch (e) {} if (RC.mode === "w") { RC.wkStart = new Date(t0); RC.wkStart.setDate(t0.getDate() - ((t0.getDay() + 6) % 7)); RC.year = t0.getFullYear(); } if (RC.mode === "m" && RC.year !== t0.getFullYear()) RC.month = 0; rcRender(); }); });
+    document.querySelectorAll(".rc .rc-seg button").forEach(function (bt) { bt.addEventListener("click", function () { RC.mode = bt.dataset.m; try { localStorage.setItem("rcMode", RC.mode); } catch (e) {} if (RC.mode === "w") { RC.wkStart = new Date(t0); RC.wkStart.setDate(t0.getDate() - ((t0.getDay() + 6) % 7)); RC.year = t0.getFullYear(); } if (RC.mode === "m" && RC.year !== t0.getFullYear()) RC.month = 0; rcRender(); }); });
     document.getElementById("rcprev").addEventListener("click", function () { rcShift(-1); });
     document.getElementById("rcnext").addEventListener("click", function () { rcShift(1); });
     rcHeat(); rcBars();
@@ -776,6 +841,74 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
 }
 </script>
 <script>if ("serviceWorker" in navigator && /github\.io$/.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(function () {});</script>
+<script>
+(function () {
+  var RAW = "30|7:27~8:14|7:03|6:24|2:22|/|/|/|30:40|63:46|2:21:04|4:49:17;31|7:16~8:02|6:52|6:14|2:18|/|/|/|29:51|62:03|2:17:21|4:41:57;32|7:05~7:52|6:40|6:05|2:14|/|/|/|29:05|60:26|2:13:49|4:34:59;33|6:55~7:41|6:30|5:56|2:11|/|/|/|28:21|58:54|2:10:27|4:28:22;34|6:45~7:31|6:20|5:48|2:08|/|/|/|27:39|57:26|2:07:16|4:22:03;35|6:36~7:21|6:10|5:40|2:05|/|/|/|27:00|56:03|2:04:13|4:16:03;36|6:27~7:11|6:01|5:33|2:02|/|/|/|26:22|54:44|2:01:19|4:10:19;37|6:19~7:02|5:53|5:26|1:59|5:00|/|/|25:46|53:29|1:58:34|4:04:50;38|6:11~6:54|5:45|5:19|1:56|4:54|/|/|25:12|52:17|1:55:55|3:59:35;39|6:03~6:46|5:37|5:12|1:54|4:48|/|/|24:39|51:09|1:53:24|3:54:34;40|5:56~6:38|5:29|5:06|1:52|4:42|/|/|24:08|50:03|1:50:59|3:49:45;41|5:49~6:31|5:22|5:00|1:50|4:36|/|/|23:38|49:01|1:48:40|3:45:09;42|5:42~6:23|5:16|4:54|1:48|4:31|/|/|23:09|48:01|1:46:27|3:40:43;43|5:35~6:16|5:09|4:49|1:46|4:26|/|/|22:41|47:04|1:44:20|3:36:28;44|5:29~6:10|5:03|4:43|1:44|4:21|/|/|22:15|46:09|1:42:17|3:32:23;45|5:23~6:03|4:57|4:38|1:42|4:16|/|/|21:50|45:16|1:40:20|3:28:26;46|5:17~5:57|4:51|4:33|1:40|4:12|5:00|/|21:25|44:25|1:38:27|3:24:39;47|5:12~5:51|4:46|4:29|98|4:07|4:54|/|21:02|43:36|1:36:38|3:21:00;48|5:07~5:45|4:41|4:24|96|4:03|4:49|/|20:39|42:50|1:34:53|3:17:29;49|5:01~5:40|4:36|4:20|95|3:59|4:45|/|20:18|42:04|1:33:12|3:14:06;50|4:56~5:34|4:31|4:15|93|3:55|4:40|/|19:57|41:21|1:31:35|3:10:49;51|4:52~5:29|4:27|4:11|92|3:51|4:36|/|19:36|40:39|1:30:02|3:07:39;52|4:47~5:24|4:22|4:07|91|3:48|4:32|/|19:17|39:59|1:28:31|3:04:36;53|4:43~5:19|4:18|4:04|90|3:44|4:29|/|18:58|39:20|1:27:04|3:01:39;54|4:38~5:14|4:14|4:00|88|3:41|4:25|/|18:40|38:42|1:25:40|2:58:47;55|4:34~5:10|4:10|3:56|87|3:37|4:21|/|18:22|38:06|1:24:18|2:56:01;56|4:30~5:05|4:06|3:53|86|3:34|4:18|/|18:05|37:31|1:23:00|2:53:20;57|4:26~5:01|4:03|3:50|85|3:31|4:14|/|17:49|36:57|1:21:43|2:50:45;58|4:22~4:57|3:59|3:46|83|3:28|4:10|/|17:33|36:24|1:20:30|2:48:14;59|4:19~4:53|3:56|3:43|82|3:25|4:07|/|17:17|35:52|1:19:18|2:45:47;60|4:15~4:49|3:52|3:40|81|3:23|4:03|/|17:03|35:22|1:18:09|2:43:25;61|4:11~4:45|3:49|3:37|80|3:20|4:00|/|16:48|34:52|1:17:02|2:41:08;62|4:08~4:41|3:46|3:34|79|3:17|3:57|/|16:34|34:23|1:15:57|2:38:54;63|4:05~4:38|3:43|3:32|78|3:15|3:54|/|16:20|33:55|1:14:54|2:36:44;64|4:02~4:34|3:40|3:29|77|3:12|3:51|/|16:07|33:28|1:13:53|2:34:38;65|3:59~4:31|3:37|3:26|76|3:10|3:48|/|15:54|33:01|1:12:53|2:32:35;66|3:56~4:28|3:34|3:24|75|3:08|3:45|5:00|15:42|32:35|1:11:56|2:30:36;67|3:53~4:24|3:31|3:21|74|3:05|3:42|4:57|15:29|32:11|1:11:00|2:28:40;68|3:50~4:21|3:29|3:19|73|3:03|3:39|4:53|15:18|31:46|1:10:05|2:26:47;69|3:47~4:18|3:26|3:16|72|3:01|3:36|4:50|15:06|31:23|1:09:12|2:24:57;70|3:44~4:15|3:24|3:14|71|2:59|3:34|4:46|14:55|31:00|1:08:21|2:23:10;71|3:42~4:12|3:21|3:12|70|2:57|3:31|4:43|14:44|30:38|1:07:31|2:21:26;72|3:40~4:10|3:19|3:10|69|2:55|3:29|4:40|14:33|30:16|1:06:42|2:19:44;73|3:37~4:07|3:16|3:08|69|2:53|3:27|4:37|14:23|29:55|1:05:54|2:18:05;74|3:34~4:04|3:14|3:06|68|2:51|3:25|4:34|14:13|29:34|1:05:08|2:16:29;75|3:32~4:01|3:12|3:04|67|2:49|3:22|4:31|14:03|29:14|1:04:23|2:14:55;76|3:30~3:58|3:10|3:02|66|2:48|3:20|4:28|13:54|28:55|1:03:39|2:13:23;77|3:28~3:56|3:08|3:00|65|2:46|3:18|4:25|13:44|28:36|1:02:56|2:11:54;78|3:25~3:53|3:06|2:58|65|2:44|3:16|4:23|13:35|28:17|1:02:15|2:10:27;79|3:23~3:51|3:03|2:56|64|2:42|3:14|4:20|13:26|27:59|1:01:34|2:09:02;80|3:21~3:49|3:01|2:54|64|2:41|3:12|4:17|13:17.8|27:41|1:00:54|2:07:38;81|3:19~3:46|3:00|2:53|63|2:39|3:10|4:15|13:09.3|27:24|1:00:15|2:06:17;82|3:17~3:44|2:58|2:51|62|2:38|3:08|4:12|13:01.1|27:07|59:38|2:04:57;83|3:15~3:42|2:56|2:49|62|2:36|3:07|4:10|12:53.0|26:51|59:01|2:03:40;84|3:13~3:40|2:54|2:48|61|2:35|3:05|4:08|12:45.2|26:35|58:25|2:02:24;85|3:11~3:38|2:52|2:46|61|2:33|3:03|4:05|12:37.4|26:19|57:50|2:01:10";
+  var tbl = document.getElementById("vdtbl"); if (!tbl) return;
+  function sec(t) { if (!t || t === "/") return null; var v = 0; t.split(":").forEach(function (x) { v = v * 60 + parseFloat(x); }); return v; }
+  function fmt(s, dec) { if (s == null) return "/"; var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; var ss = dec ? x.toFixed(1).padStart(4, "0") : String(Math.round(x)).padStart(2, "0"); if (!dec && ss === "60") { ss = "00"; m++; } return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + ss; }
+  function pace(s) { var m = Math.floor(s / 60), x = Math.round(s % 60); if (x === 60) { m++; x = 0; } return m + "'" + String(x).padStart(2, "0") + '"'; }
+  var rows = RAW.split(";").map(function (l) {
+    var c = l.split("|"), e = c[1].split("~");
+    var i400 = /:/.test(c[4]) ? sec(c[4]) : +c[4];
+    return { v: +c[0], e0: sec(e[0]), e1: sec(e[1]), m: sec(c[2]), t: sec(c[3]), i4: i400, i1: sec(c[5]), i12: sec(c[6]), i16: sec(c[7]), r: [sec(c[8]), sec(c[9]), sec(c[10]), sec(c[11])], raw: c };
+  });
+  var body = document.getElementById("vdbody"), html = "";
+  rows.forEach(function (r) {
+    var c = r.raw;
+    html += '<tr data-v="' + r.v + '"><td>' + r.v + '</td><td class="e t">' + c[1].replace("~", "–") + '</td><td class="m t">' + c[2] + '</td><td class="tt t">' + c[3] + '</td>' +
+      '<td class="i t">' + fmt(r.i4) + '</td>' + [c[5], c[6], c[7]].map(function (x) { return '<td class="i t' + (x === "/" ? " na" : "") + '">' + x + "</td>"; }).join("") +
+      c.slice(8).map(function (x, k) { return '<td class="r' + (k === 0 ? " sep" : "") + '">' + x + "</td>"; }).join("") + "</tr>";
+  });
+  body.innerHTML = html;
+  // VDOT from a result, by interpolating between table rows (times fall as VDOT rises)
+  function vdotFrom(col, s) {
+    var k = col - 8;
+    if (s >= rows[0].r[k]) return { v: rows[0].v, out: s > rows[0].r[k] ? -1 : 0 };
+    for (var i = 1; i < rows.length; i++) { var a = rows[i - 1], b = rows[i]; if (s >= b.r[k]) return { v: a.v + (a.r[k] - s) / (a.r[k] - b.r[k]), out: 0 }; }
+    return { v: rows[rows.length - 1].v, out: 1 };
+  }
+  function at(v, key) { var i = Math.max(0, Math.min(rows.length - 2, Math.floor(v) - rows[0].v)), a = rows[i], b = rows[i + 1], f = Math.max(0, Math.min(1, v - a.v)); return a[key] + (b[key] - a[key]) * f; }
+  function mark(cls, v) { tbl.querySelectorAll("tr." + cls).forEach(function (t) { t.classList.remove(cls); }); if (v == null) return null; var tr = tbl.querySelector('tr[data-v="' + Math.floor(v + 1e-9) + '"]'); if (tr) tr.classList.add(cls); return tr; }
+  function scrollTo(tr) { if (!tr) return; var w = document.getElementById("vdwrap"); w.scrollTop = tr.offsetTop - w.clientHeight / 2 + tr.offsetHeight / 2; }
+  // the latest 5K test or race in the plan
+  var last = null;
+  function findLast() { last = null; try { (window.__PLAN_WEEKS || []).forEach(function (w) { w.days.forEach(function (d) { if (/^5K/.test(d.tag || "") && d.actual && !d.status) { var m = String(d.actual[0]).match(/<b>(\d{2}:\d{2})<\/b>/); if (m) last = { key: d.key, t: m[1] }; } }); }); } catch (e) {} }
+  var me = null, nowBox = document.getElementById("vdnow");
+  function renderNow() {
+    findLast();
+    if (!last) { nowBox.innerHTML = ""; return; }
+    var r = vdotFrom(8, sec(last.t)); me = r.v; var p = last.key.split("-");
+    var E0 = at(me, "e0"), E1 = at(me, "e1"), M = at(me, "m"), T = at(me, "t"), I1 = at(me, "i1"), I4 = at(me, "i4");
+    var cards = [["当前跑力", me.toFixed(1), "最近一次 5K " + last.t + " · " + p[1] + "/" + p[2], "var(--fg)"],
+      ["E 轻松 / 长距离", pace(E0) + "–" + pace(E1), "每公里", "var(--easy)"], ["M 马拉松配速", pace(M), "每公里", "var(--long)"],
+      ["T 乳酸阈 / 节奏跑", pace(T), "每公里", "var(--tempo)"], ["I 间歇", I1 ? pace(I1) : "–", "每公里 · 400 米约 " + fmt(I4), "var(--interval)"]];
+    nowBox.innerHTML = cards.map(function (c, k) { return '<div' + (k === 1 ? ' class="w"' : '') + ' style="--c:' + c[3] + '"><span>' + c[0] + "</span><b>" + c[1] + "</b><span>" + c[2] + "</span></div>"; }).join("");
+    mark("me", me);
+  }
+  // column view
+  var view = "all"; try { view = localStorage.getItem("vdView") || (innerWidth < 700 ? "train" : "all"); } catch (e) {}
+  function setView(v) { view = v; tbl.classList.remove("v-train", "v-race"); if (v !== "all") tbl.classList.add("v-" + v); document.querySelectorAll(".vd-bar .rc-seg button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.v === v ? "true" : "false"); }); }
+  document.querySelectorAll(".vd-bar .rc-seg button").forEach(function (b) { b.addEventListener("click", function () { setView(b.dataset.v); try { localStorage.setItem("vdView", b.dataset.v); } catch (e) {} }); });
+  setView(view);
+  // lookup box
+  var dist = document.getElementById("vddist"), inp = document.getElementById("vdtime"), res = document.getElementById("vdres");
+  function lookup() {
+    var t = inp.value.trim().replace(/[：'’]/g, ":").replace(/"/g, ""); if (!t) { res.textContent = ""; mark("hit", null); return; }
+    var s = sec(t); if (!s || isNaN(s)) { res.textContent = "格式像 24:58 或 1:50:13"; return; }
+    var r = vdotFrom(+dist.value, s);
+    if (r.out === -1) { res.innerHTML = "比表里最低的 <b>30</b> 还慢"; mark("hit", null); return; }
+    if (r.out === 1) { res.innerHTML = "比表里最高的 <b>85</b> 还快"; mark("hit", null); return; }
+    var other = [8, 9, 10, 11].filter(function (c) { return c !== +dist.value; }).map(function (c) { var k = c - 8, v = r.v, i = Math.max(0, Math.min(rows.length - 2, Math.floor(v) - 30)), a = rows[i], b = rows[i + 1]; return ["5K", "10K", "半马", "全马"][k] + " " + fmt(a.r[k] + (b.r[k] - a.r[k]) * (v - a.v)); });
+    res.innerHTML = "跑力约 <b>" + r.v.toFixed(1) + "</b> · 相当于 " + other.join(" · ");
+    scrollTo(mark("hit", r.v));
+  }
+  inp.addEventListener("input", lookup); dist.addEventListener("change", lookup);
+  document.getElementById("vdjump").addEventListener("click", function () { scrollTo(tbl.querySelector("tr.me")); });
+  window.__vdotRefresh = function () { renderNow(); scrollTo(tbl.querySelector("tr.me")); };
+  renderNow(); setTimeout(function () { scrollTo(tbl.querySelector("tr.me")); }, 50);
+})();
+</script>
 <div class="fab" aria-label="页面跳转"><button type="button" id="fabTop" aria-label="回到顶部" title="回到顶部">↑</button><button type="button" id="fabBot" aria-label="到最下面" title="到最下面">↓</button></div>
 <script>
 (function () {
