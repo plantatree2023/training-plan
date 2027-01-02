@@ -244,6 +244,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
 .vd-tbl thead .vd-c0 { z-index: 3; }
 .vd-tbl td.e { color: var(--easy); } .vd-tbl td.m { color: var(--long); } .vd-tbl td.tt { color: var(--tempo); } .vd-tbl td.i { color: var(--interval); }
 .vd-tbl td.na { color: var(--line); }
+.vd-tbl td.d { color: var(--muted); font-style: italic; }
 .vd-tbl td.sep, .vd-tbl th.sep { border-left: 1px solid var(--line); }
 .vd-tbl tbody tr:hover td { background: var(--done-bg); }
 .vd-tbl tr.me td { background: var(--done-bg); font-weight: 700; }
@@ -432,7 +433,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
     <div class="vd-now" id="vdnow"></div>
     <div class="vd-find">
       <label>查跑力
-        <select id="vddist"><option value="8">5K</option><option value="9">10K</option><option value="10">半马</option><option value="11">全马</option></select>
+        <select id="vddist"><option value="0">1K</option><option value="1">1500 米</option><option value="2">1 英里</option><option value="3" selected>5K</option><option value="4">10K</option><option value="5">半马</option><option value="6">全马</option></select>
       </label>
       <input id="vdtime" inputmode="numeric" placeholder="例如 24:58" aria-label="成绩">
       <span id="vdres" class="vd-res" aria-live="polite"></span>
@@ -444,13 +445,13 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
     <div class="vd-wrap" id="vdwrap">
       <table class="vd-tbl" id="vdtbl">
         <thead>
-          <tr class="grp"><th rowspan="2" class="vd-c0">跑力</th><th class="g-e t">E 轻松 / L 长距离</th><th class="g-m t">M 马拉松</th><th class="g-t t">T 乳酸阈</th><th colspan="4" class="g-i t">I 间歇</th><th colspan="4" class="g-r r">对应成绩</th></tr>
-          <tr><th class="g-e t">每公里</th><th class="g-m t">每公里</th><th class="g-t t">每公里</th><th class="g-i t">400 米</th><th class="g-i t">1 公里</th><th class="g-i t">1.2 公里</th><th class="g-i t">1.6 公里</th><th class="g-r r">5K</th><th class="g-r r">10K</th><th class="g-r r">半马</th><th class="g-r r">全马</th></tr>
+          <tr class="grp"><th rowspan="2" class="vd-c0">跑力</th><th class="g-e t">E 轻松 / L 长距离</th><th class="g-m t">M 马拉松</th><th class="g-t t">T 乳酸阈</th><th colspan="4" class="g-i t">I 间歇</th><th colspan="7" class="g-r r">对应成绩</th></tr>
+          <tr><th class="g-e t">每公里</th><th class="g-m t">每公里</th><th class="g-t t">每公里</th><th class="g-i t">400 米</th><th class="g-i t">1 公里</th><th class="g-i t">1.2 公里</th><th class="g-i t">1.6 公里</th><th class="g-r r sep" title="按丹尼尔斯公式推算">1K*</th><th class="g-r r" title="按丹尼尔斯公式推算">1500 米*</th><th class="g-r r" title="按丹尼尔斯公式推算">1 英里*</th><th class="g-r r">5K</th><th class="g-r r">10K</th><th class="g-r r">半马</th><th class="g-r r">全马</th></tr>
         </thead>
         <tbody id="vdbody"></tbody>
       </table>
     </div>
-    <p class="vd-note">斜线表示这个水平不建议跑那么长的间歇(单组超过约 5 分钟)。表格根据丹尼尔斯《跑步方程式》的跑力表整理;原表 72 一行的轻松跑上限印成了 4:00,这里按相邻几行改成 4:10。</p>
+    <p class="vd-note">斜线表示这个水平不建议跑那么长的间歇(单组超过约 5 分钟)。带 * 的 1K、1500 米、1 英里三列是用丹尼尔斯–吉尔伯特公式推算的(原图没有这几列),距离越短,个人差异越大,只作参考。表格根据丹尼尔斯《跑步方程式》的跑力表整理;原表 72 一行的轻松跑上限印成了 4:00,这里按相邻几行改成 4:10。</p>
   </section>
 </div>
 
@@ -848,22 +849,25 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
   function sec(t) { if (!t || t === "/") return null; var v = 0; t.split(":").forEach(function (x) { v = v * 60 + parseFloat(x); }); return v; }
   function fmt(s, dec) { if (s == null) return "/"; var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; var ss = dec ? x.toFixed(1).padStart(4, "0") : String(Math.round(x)).padStart(2, "0"); if (!dec && ss === "60") { ss = "00"; m++; } return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + ss; }
   function pace(s) { var m = Math.floor(s / 60), x = Math.round(s % 60); if (x === 60) { m++; x = 0; } return m + "'" + String(x).padStart(2, "0") + '"'; }
+  // Daniels–Gilbert formula, used only for the distances the printed table leaves out (1K, 1500 m, mile)
+  function vdotOf(d, sec_) { var t = sec_ / 60, v = d / t, vo2 = -4.6 + 0.182258 * v + 0.000104 * v * v, pct = 0.8 + 0.1894393 * Math.exp(-0.012778 * t) + 0.2989558 * Math.exp(-0.1932605 * t); return vo2 / pct; }
+  function tfor(d, V) { var lo = 30, hi = 36000; for (var n = 0; n < 60; n++) { var m = (lo + hi) / 2; if (vdotOf(d, m) > V) lo = m; else hi = m; } return Math.round((lo + hi) / 2); }
   var rows = RAW.split(";").map(function (l) {
     var c = l.split("|"), e = c[1].split("~");
     var i400 = /:/.test(c[4]) ? sec(c[4]) : +c[4];
-    return { v: +c[0], e0: sec(e[0]), e1: sec(e[1]), m: sec(c[2]), t: sec(c[3]), i4: i400, i1: sec(c[5]), i12: sec(c[6]), i16: sec(c[7]), r: [sec(c[8]), sec(c[9]), sec(c[10]), sec(c[11])], raw: c };
+    return { v: +c[0], e0: sec(e[0]), e1: sec(e[1]), m: sec(c[2]), t: sec(c[3]), i4: i400, i1: sec(c[5]), i12: sec(c[6]), i16: sec(c[7]), r: [tfor(1000, +c[0]), tfor(1500, +c[0]), tfor(1609.344, +c[0]), sec(c[8]), sec(c[9]), sec(c[10]), sec(c[11])], raw: c };
   });
   var body = document.getElementById("vdbody"), html = "";
   rows.forEach(function (r) {
     var c = r.raw;
     html += '<tr data-v="' + r.v + '"><td>' + r.v + '</td><td class="e t">' + c[1].replace("~", "–") + '</td><td class="m t">' + c[2] + '</td><td class="tt t">' + c[3] + '</td>' +
       '<td class="i t">' + fmt(r.i4) + '</td>' + [c[5], c[6], c[7]].map(function (x) { return '<td class="i t' + (x === "/" ? " na" : "") + '">' + x + "</td>"; }).join("") +
-      c.slice(8).map(function (x, k) { return '<td class="r' + (k === 0 ? " sep" : "") + '">' + x + "</td>"; }).join("") + "</tr>";
+      r.r.slice(0, 3).map(function (x, k) { return '<td class="r d' + (k === 0 ? " sep" : "") + '">' + fmt(x) + "</td>"; }).join("") +
+      c.slice(8).map(function (x) { return '<td class="r">' + x + "</td>"; }).join("") + "</tr>";
   });
   body.innerHTML = html;
   // VDOT from a result, by interpolating between table rows (times fall as VDOT rises)
-  function vdotFrom(col, s) {
-    var k = col - 8;
+  function vdotFrom(k, s) {
     if (s >= rows[0].r[k]) return { v: rows[0].v, out: s > rows[0].r[k] ? -1 : 0 };
     for (var i = 1; i < rows.length; i++) { var a = rows[i - 1], b = rows[i]; if (s >= b.r[k]) return { v: a.v + (a.r[k] - s) / (a.r[k] - b.r[k]), out: 0 }; }
     return { v: rows[rows.length - 1].v, out: 1 };
@@ -878,7 +882,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
   function renderNow() {
     findLast();
     if (!last) { nowBox.innerHTML = ""; return; }
-    var r = vdotFrom(8, sec(last.t)); me = r.v; var p = last.key.split("-");
+    var r = vdotFrom(3, sec(last.t)); me = r.v; var p = last.key.split("-");
     var E0 = at(me, "e0"), E1 = at(me, "e1"), M = at(me, "m"), T = at(me, "t"), I1 = at(me, "i1"), I4 = at(me, "i4");
     var cards = [["当前跑力", me.toFixed(1), "最近一次 5K " + last.t + " · " + p[1] + "/" + p[2], "var(--fg)"],
       ["E 轻松 / 长距离", pace(E0) + "–" + pace(E1), "每公里", "var(--easy)"], ["M 马拉松配速", pace(M), "每公里", "var(--long)"],
@@ -899,7 +903,8 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(34px, 
     var r = vdotFrom(+dist.value, s);
     if (r.out === -1) { res.innerHTML = "比表里最低的 <b>30</b> 还慢"; mark("hit", null); return; }
     if (r.out === 1) { res.innerHTML = "比表里最高的 <b>85</b> 还快"; mark("hit", null); return; }
-    var other = [8, 9, 10, 11].filter(function (c) { return c !== +dist.value; }).map(function (c) { var k = c - 8, v = r.v, i = Math.max(0, Math.min(rows.length - 2, Math.floor(v) - 30)), a = rows[i], b = rows[i + 1]; return ["5K", "10K", "半马", "全马"][k] + " " + fmt(a.r[k] + (b.r[k] - a.r[k]) * (v - a.v)); });
+    var NAMES = ["1K", "1500 米", "1 英里", "5K", "10K", "半马", "全马"];
+    var other = [0, 1, 2, 3, 4, 5, 6].filter(function (k) { return k !== +dist.value; }).map(function (k) { var v = r.v, i = Math.max(0, Math.min(rows.length - 2, Math.floor(v) - 30)), a = rows[i], b = rows[i + 1]; return NAMES[k] + " " + fmt(a.r[k] + (b.r[k] - a.r[k]) * (v - a.v)); });
     res.innerHTML = "跑力约 <b>" + r.v.toFixed(1) + "</b> · 相当于 " + other.join(" · ");
     scrollTo(mark("hit", r.v));
   }
